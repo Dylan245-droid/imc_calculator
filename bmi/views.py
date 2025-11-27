@@ -13,12 +13,20 @@ def bmi_calculator(request):
         name = request.POST.get("name", "").strip()
         weight = request.POST.get("weight")
         height = request.POST.get("height")
+        phone = request.POST.get("phone", "").strip()
+        age = request.POST.get("age")
+        gender = request.POST.get("gender")
+        blood_pressure = request.POST.get("blood_pressure", "").strip()
+        glucose = request.POST.get("glucose")
+        is_fasting = request.POST.get("is_fasting") == "on"
 
         try:
             weight_val = float(weight)
             height_val = float(height)
+            age_val = int(age) if age else None
+            glucose_val = float(glucose) if glucose else None
         except (TypeError, ValueError):
-            context["error"] = "Merci de saisir un poids et une taille valides."
+            context["error"] = "Merci de saisir des valeurs numériques valides."
         else:
             if height_val <= 0 or weight_val <= 0:
                 context["error"] = "Le poids et la taille doivent être strictement positifs."
@@ -29,9 +37,21 @@ def bmi_calculator(request):
                     weight_kg=weight_val,
                     height_m=height_val,
                     bmi=bmi,
+                    phone=phone,
+                    age=age_val,
+                    gender=gender,
+                    blood_pressure=blood_pressure,
+                    glucose=glucose_val,
+                    is_fasting=is_fasting,
                     created_at=timezone.now(),
                 )
+                # Generate and save recommendations
+                recommendations_list = record.get_recommendation()
+                record.recommendations = "\n".join(recommendations_list)
+                record.save()
+                
                 context["result"] = record
+                context["recommendations"] = recommendations_list
 
     # Filtres sur l'historique (GET)
     name_filter = request.GET.get("name", "").strip()

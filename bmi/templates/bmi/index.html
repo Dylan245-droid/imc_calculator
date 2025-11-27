@@ -29,24 +29,70 @@
         — <strong>{{ result.bmi_category }}</strong>
         <div class="muted">Calculé le {{ result.created_at|date:"d/m/Y H:i" }}</div>
     </div>
+    
+    {% if recommendations %}
+        <div style="margin-top: 1rem; margin-bottom: 1rem; padding: 1rem; background: #eff6ff; border-left: 4px solid #3b82f6; border-radius: 0.375rem;">
+            <h3 style="margin: 0 0 0.75rem 0; color: #1e40af; font-size: 1.1rem;">📋 Recommandations</h3>
+            <ul style="margin: 0; padding-left: 1.5rem; list-style-type: disc;">
+                {% for rec in recommendations %}
+                    <li style="margin-bottom: 0.5rem;">{{ rec }}</li>
+                {% endfor %}
+            </ul>
+            <p style="margin: 0.75rem 0 0 0; font-size: 0.85rem; color: #64748b; font-style: italic;">
+                ⚠️ Ces recommandations sont informatives et ne remplacent pas un avis médical professionnel.
+            </p>
+        </div>
+    {% endif %}
 {% endif %}
 
 <form method="post">
     {% csrf_token %}
     <input type="hidden" name="action" value="create" />
-    <div>
-        <label for="id_name">Nom (optionnel)</label>
-        <input type="text" id="id_name" name="name" placeholder="Ex: Alice" />
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+        <div>
+            <label for="id_name">Nom (optionnel)</label>
+            <input type="text" id="id_name" name="name" placeholder="Ex: Alice" />
+        </div>
+        <div>
+            <label for="id_phone">Téléphone (optionnel)</label>
+            <input type="tel" id="id_phone" name="phone" placeholder="Ex: 0612345678" />
+        </div>
+        <div>
+            <label for="id_weight">Poids (kg) *</label>
+            <input type="number" step="0.1" id="id_weight" name="weight" required />
+        </div>
+        <div>
+            <label for="id_height">Taille (m) *</label>
+            <input type="number" step="0.01" id="id_height" name="height" required />
+        </div>
+        <div>
+            <label for="id_age">Âge (optionnel)</label>
+            <input type="number" id="id_age" name="age" placeholder="Ex: 30" />
+        </div>
+        <div>
+            <label for="id_gender">Sexe (optionnel)</label>
+            <select id="id_gender" name="gender">
+                <option value="">-- Sélectionner --</option>
+                <option value="Homme">Homme</option>
+                <option value="Femme">Femme</option>
+            </select>
+        </div>
+        <div>
+            <label for="id_blood_pressure">Tension artérielle (optionnel)</label>
+            <input type="text" id="id_blood_pressure" name="blood_pressure" placeholder="Ex: 12/8 ou 120/80" />
+        </div>
+        <div>
+            <label for="id_glucose">Glycémie mg/dL (optionnel)</label>
+            <input type="number" step="0.1" id="id_glucose" name="glucose" placeholder="Ex: 100" />
+        </div>
     </div>
-    <div>
-        <label for="id_weight">Poids (kg)</label>
-        <input type="number" step="0.1" id="id_weight" name="weight" required />
+    <div style="margin-top: 0.75rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <input type="checkbox" id="id_is_fasting" name="is_fasting" />
+            <span>Patient à jeun</span>
+        </label>
     </div>
-    <div>
-        <label for="id_height">Taille (m)</label>
-        <input type="number" step="0.01" id="id_height" name="height" required />
-    </div>
-    <div>
+    <div style="margin-top: 1rem;">
         <button type="submit">Calculer l'IMC</button>
     </div>
 </form>
@@ -89,10 +135,14 @@
         <tr>
             <th>Date</th>
             <th>Nom</th>
+            <th>Âge</th>
+            <th>Sexe</th>
             <th>Poids (kg)</th>
             <th>Taille (m)</th>
             <th>IMC</th>
             <th>Catégorie</th>
+            <th>Tension</th>
+            <th>Glycémie</th>
             <th style="text-align:center;">Action</th>
         </tr>
         </thead>
@@ -101,10 +151,14 @@
             <tr class="{{ rec.bmi_severity_class }}">
                 <td>{{ rec.created_at|date:"d/m/Y H:i" }}</td>
                 <td>{% if rec.name %}{{ rec.name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td>{% if rec.age %}{{ rec.age }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td>{% if rec.gender %}{{ rec.gender }}{% else %}<span class="muted">—</span>{% endif %}</td>
                 <td>{{ rec.weight_kg }}</td>
                 <td>{{ rec.height_m }}</td>
                 <td>{{ rec.bmi|floatformat:1 }}</td>
                 <td>{{ rec.bmi_category }}</td>
+                <td>{% if rec.blood_pressure %}{{ rec.blood_pressure }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td>{% if rec.glucose %}{{ rec.glucose }} mg/dL{% if rec.is_fasting %} (jeun){% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
                 <td style="text-align:center; vertical-align:middle;">
                     <form method="post" action="{% url 'bmi_delete' rec.pk %}" style="display:inline-flex; justify-content:center; align-items:center;">
                         {% csrf_token %}
