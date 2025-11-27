@@ -1,0 +1,142 @@
+{% extends "bmi/base.html" %}
+
+{% block title %}Calculateur d'IMC{% endblock %}
+
+{% block content %}
+<h1>Calculateur d'IMC</h1>
+<p class="muted">Saisis ton poids (kg) et ta taille (m). L'application calcule ton IMC et enregistre l'historique.</p>
+
+<div style="margin: 0.75rem 0 1.25rem 0; display:flex; gap:0.75rem; flex-wrap:wrap;">
+    <a href="{% url 'bmi_info' %}" style="padding:0.35rem 0.9rem; border-radius:999px; border:1px solid #d1d5db; font-size:0.85rem; text-decoration:none; color:#111827; background:#f9fafb;">
+        À propos de l'IMC
+    </a>
+    <a href="/admin/" style="padding:0.35rem 0.9rem; border-radius:999px; border:1px solid #d1d5db; font-size:0.85rem; text-decoration:none; color:#111827; background:#f9fafb;">
+        Accéder à l'administration
+    </a>
+</div>
+
+{% if error %}
+    <div class="error">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+    <div class="result" style="border-left: 4px solid transparent;" class="{{ result.bmi_severity_class }}">
+        {% if result.name %}
+            <strong>{{ result.name }}</strong> —
+        {% endif %}
+        IMC = <strong>{{ result.bmi|floatformat:1 }}</strong>
+        (poids {{ result.weight_kg }} kg, taille {{ result.height_m }} m)
+        — <strong>{{ result.bmi_category }}</strong>
+        <div class="muted">Calculé le {{ result.created_at|date:"d/m/Y H:i" }}</div>
+    </div>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create" />
+    <div>
+        <label for="id_name">Nom (optionnel)</label>
+        <input type="text" id="id_name" name="name" placeholder="Ex: Alice" />
+    </div>
+    <div>
+        <label for="id_weight">Poids (kg)</label>
+        <input type="number" step="0.1" id="id_weight" name="weight" required />
+    </div>
+    <div>
+        <label for="id_height">Taille (m)</label>
+        <input type="number" step="0.01" id="id_height" name="height" required />
+    </div>
+    <div>
+        <button type="submit">Calculer l'IMC</button>
+    </div>
+</form>
+
+<h2>Historique des derniers calculs</h2>
+<div class="bmi-legend">
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-low"></span>Insuffisance pondérale</div>
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-normal"></span>Corpulence normale</div>
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-overweight"></span>Surpoids</div>
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-obesity1"></span>Obésité modérée</div>
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-obesity2"></span>Obésité sévère</div>
+    <div class="bmi-legend-item"><span class="bmi-dot bmi-obesity3"></span>Obésité morbide</div>
+</div>
+<form method="get" style="display: grid; gap: 0.5rem; margin-bottom: 1rem;">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem;">
+        <div>
+            <label for="f_name">Nom contient</label>
+            <input type="text" id="f_name" name="name" value="{{ filters.name }}" />
+        </div>
+        <div>
+            <label for="f_min_bmi">IMC min</label>
+            <input type="number" step="0.1" id="f_min_bmi" name="min_bmi" value="{{ filters.min_bmi }}" />
+        </div>
+        <div>
+            <label for="f_max_bmi">IMC max</label>
+            <input type="number" step="0.1" id="f_max_bmi" name="max_bmi" value="{{ filters.max_bmi }}" />
+        </div>
+    </div>
+    <div>
+        <button type="submit">Filtrer</button>
+    </div>
+</form>
+<form method="post" action="{% url 'bmi_clear' %}" style="margin-bottom: 1rem;">
+    {% csrf_token %}
+    <button type="submit" style="background:#b91c1c;">Vider tout l'historique</button>
+</form>
+{% if history %}
+    <table>
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Nom</th>
+            <th>Poids (kg)</th>
+            <th>Taille (m)</th>
+            <th>IMC</th>
+            <th>Catégorie</th>
+            <th style="text-align:center;">Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for rec in history %}
+            <tr class="{{ rec.bmi_severity_class }}">
+                <td>{{ rec.created_at|date:"d/m/Y H:i" }}</td>
+                <td>{% if rec.name %}{{ rec.name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td>{{ rec.weight_kg }}</td>
+                <td>{{ rec.height_m }}</td>
+                <td>{{ rec.bmi|floatformat:1 }}</td>
+                <td>{{ rec.bmi_category }}</td>
+                <td style="text-align:center; vertical-align:middle;">
+                    <form method="post" action="{% url 'bmi_delete' rec.pk %}" style="display:inline-flex; justify-content:center; align-items:center;">
+                        {% csrf_token %}
+                        <button type="submit" style="background:#dc2626;">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+        <div style="margin-top: 0.75rem; display:flex; gap:0.25rem; flex-wrap:wrap; align-items:center;">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&name={{ filters.name }}&min_bmi={{ filters.min_bmi }}&max_bmi={{ filters.max_bmi }}" class="muted">&laquo; Précédent</a>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                    <span style="padding:0.2rem 0.55rem; border-radius:999px; background:#2563eb; color:white; font-size:0.8rem;">{{ num }}</span>
+                {% else %}
+                    <a href="?page={{ num }}&name={{ filters.name }}&min_bmi={{ filters.min_bmi }}&max_bmi={{ filters.max_bmi }}" class="muted" style="padding:0.2rem 0.55rem; border-radius:999px; border:1px solid #e5e7eb; font-size:0.8rem; text-decoration:none;">
+                        {{ num }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&name={{ filters.name }}&min_bmi={{ filters.min_bmi }}&max_bmi={{ filters.max_bmi }}" class="muted">Suivant &raquo;</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% else %}
+    <p class="muted">Aucun calcul enregistré pour le moment.</p>
+{% endif %}
+{% endblock %}
